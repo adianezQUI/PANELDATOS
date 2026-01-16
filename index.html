@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPXA 2026 | Kit de Herramientas de Datos e IA</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Placeholder Comments -->
+    <!-- Chosen Palette: Warm Neutrals (Stone/Zinc) with Category-Specific Accents (Teal, Indigo, Rose, Amber) to create a clean, academic yet modern feel. -->
+    <!-- Application Structure Plan: 
+         1. Dashboard Header: Introduction and context.
+         2. Ecosystem Overview: A visual distribution of the tools using a Doughnut chart to show the balance of the curriculum.
+         3. Interactive Tool Explorer: The core section. A filterable grid allowing users to explore tools by category (Data, AI, Storytelling, Org). Clicking a tool reveals deep details.
+         4. Workflow Builder: An interactive stepper component visualizing the "Puesta en Marcha" process (Download -> Edit -> Check -> Host) detailed in the report.
+         5. Assignments Section: A comparison view of the practical work options.
+         Structure chosen to transform a linear list into an explorable resource hub. 
+    -->
+    <!-- Visualization & Content Choices:
+         - Ecosystem Chart (Chart.js Doughnut): Goal -> Inform/Summarize. Shows the weight of each category in the toolkit.
+         - Tool Cards (HTML/JS): Goal -> Inform/Organize. Replaces a static table with interactive cards that reduce cognitive load by hiding details until requested.
+         - Process Flow (HTML/CSS/JS): Goal -> Change/Guide. Interactivity turns the slide's list of steps into a clickable tutorial flow.
+         - No SVG/Mermaid used. Icons are CSS/Unicode.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafaf9; /* Stone 50 */
+            color: #1c1917; /* Stone 900 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .step-active {
+            border-left-color: #4f46e5; /* Indigo 600 */
+            background-color: #eef2ff; /* Indigo 50 */
+        }
+        .hidden-content {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease-in;
+        }
+        .visible-content {
+            display: block;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold text-stone-800 tracking-tight">MPXA <span class="text-indigo-600">Toolkit</span></span>
+                </div>
+                <div class="hidden sm:flex items-center space-x-8">
+                    <button onclick="scrollToSection('overview')" class="text-stone-600 hover:text-indigo-600 px-3 py-2 text-sm font-medium">Resumen</button>
+                    <button onclick="scrollToSection('explorer')" class="text-stone-600 hover:text-indigo-600 px-3 py-2 text-sm font-medium">Herramientas</button>
+                    <button onclick="scrollToSection('workflow')" class="text-stone-600 hover:text-indigo-600 px-3 py-2 text-sm font-medium">Flujo de Trabajo</button>
+                    <button onclick="scrollToSection('assignments')" class="text-stone-600 hover:text-indigo-600 px-3 py-2 text-sm font-medium">Práctica</button>
+                </div>
+                <!-- Mobile menu button placeholder -->
+                <div class="flex items-center sm:hidden">
+                    <button class="text-stone-500 hover:text-stone-800 p-2">☰</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-6xl mx-auto py-12 px-4 sm:px-6 lg:px-8 text-center">
+            <h1 class="text-4xl font-extrabold text-stone-900 sm:text-5xl sm:tracking-tight lg:text-6xl">
+                Herramientas de Datos e IA
+            </h1>
+            <p class="mt-5 max-w-xl mx-auto text-xl text-stone-500">
+                Guía interactiva para las nuevas narrativas periodísticas y audiovisuales.
+            </p>
+            <p class="mt-2 text-sm text-stone-400">Basado en la presentación de Félix Arias (2026)</p>
+        </div>
+    </header>
+
+    <main class="flex-grow">
+        
+        <!-- Section 1: Ecosystem Overview -->
+        <section id="overview" class="py-12 bg-stone-50">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl leading-8 font-extrabold tracking-tight text-stone-900 sm:text-4xl">Panorama del Ecosistema</h2>
+                    <p class="mt-4 max-w-2xl text-xl text-stone-500 mx-auto">
+                        Este kit de herramientas cubre cuatro áreas fundamentales para el productor moderno. La gráfica muestra el equilibrio de recursos presentados.
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg p-6 md:p-10 flex flex-col md:flex-row items-center justify-center gap-10">
+                    <div class="w-full md:w-1/2">
+                        <div class="chart-container">
+                            <canvas id="toolsChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/2 space-y-4">
+                        <div class="p-4 bg-teal-50 border-l-4 border-teal-500 rounded-r-md">
+                            <h3 class="font-bold text-teal-800">1. Datos e Investigación</h3>
+                            <p class="text-sm text-teal-700">La materia prima. Encontrar, limpiar y entender la información.</p>
+                        </div>
+                        <div class="p-4 bg-indigo-50 border-l-4 border-indigo-500 rounded-r-md">
+                            <h3 class="font-bold text-indigo-800">2. IA y Programación</h3>
+                            <p class="text-sm text-indigo-700">El motor de creación. Generación de código y asistencia inteligente.</p>
+                        </div>
+                        <div class="p-4 bg-rose-50 border-l-4 border-rose-500 rounded-r-md">
+                            <h3 class="font-bold text-rose-800">3. Narrativa y Distribución</h3>
+                            <p class="text-sm text-rose-700">La puesta en escena. Plataformas para publicar y visualizar historias.</p>
+                        </div>
+                        <div class="p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-md">
+                            <h3 class="font-bold text-amber-800">4. Organización</h3>
+                            <p class="text-sm text-amber-700">La gestión. Coordinación de equipos y flujos de trabajo.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Interactive Tool Explorer -->
+        <section id="explorer" class="py-12 bg-white">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-extrabold text-stone-900">Explorador de Herramientas</h2>
+                    <p class="mt-4 text-stone-500">
+                        Selecciona una categoría para filtrar las herramientas recomendadas. Haz clic en cualquier tarjeta para ver su aplicación práctica.
+                    </p>
+                </div>
+
+                <!-- Filters -->
+                <div class="flex flex-wrap gap-2 mb-8 justify-center sm:justify-start">
+                    <button onclick="filterTools('all')" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-stone-800 text-white shadow-sm hover:bg-stone-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-stone-500 transition-colors active">Todas</button>
+                    <button onclick="filterTools('investigacion')" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-stone-200 text-stone-700 hover:bg-teal-100 hover:text-teal-800 transition-colors">Investigación</button>
+                    <button onclick="filterTools('ia')" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-stone-200 text-stone-700 hover:bg-indigo-100 hover:text-indigo-800 transition-colors">IA & Código</button>
+                    <button onclick="filterTools('storytelling')" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-stone-200 text-stone-700 hover:bg-rose-100 hover:text-rose-800 transition-colors">Storytelling</button>
+                    <button onclick="filterTools('organizacion')" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-stone-200 text-stone-700 hover:bg-amber-100 hover:text-amber-800 transition-colors">Organización</button>
+                </div>
+
+                <!-- Grid -->
+                <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Cards will be injected via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Workflow Visualizer -->
+        <section id="workflow" class="py-16 bg-stone-900 text-stone-300">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="mb-10 text-center">
+                    <h2 class="text-3xl font-extrabold text-white">Flujo de Trabajo: "On Air"</h2>
+                    <p class="mt-4 text-lg text-stone-400 max-w-2xl mx-auto">
+                        ¿Cómo pasamos de una idea en local a un proyecto publicado? Sigue estos 4 pasos clave identificados en la presentación.
+                    </p>
+                </div>
+
+                <div class="flex flex-col md:flex-row gap-8">
+                    <!-- Steps List -->
+                    <div class="md:w-1/3 space-y-4">
+                        <button onclick="setWorkflowStep(0)" id="step-btn-0" class="w-full text-left p-4 rounded-lg border border-stone-700 hover:bg-stone-800 transition-colors step-active">
+                            <div class="flex items-center">
+                                <span class="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-full bg-indigo-600 text-white font-bold mr-3">1</span>
+                                <h3 class="text-lg font-medium text-white">Descarga y Petición</h3>
+                            </div>
+                        </button>
+                        <button onclick="setWorkflowStep(1)" id="step-btn-1" class="w-full text-left p-4 rounded-lg border border-stone-700 hover:bg-stone-800 transition-colors">
+                            <div class="flex items-center">
+                                <span class="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-full bg-stone-700 text-white font-bold mr-3">2</span>
+                                <h3 class="text-lg font-medium text-white">Edición Local</h3>
+                            </div>
+                        </button>
+                        <button onclick="setWorkflowStep(2)" id="step-btn-2" class="w-full text-left p-4 rounded-lg border border-stone-700 hover:bg-stone-800 transition-colors">
+                            <div class="flex items-center">
+                                <span class="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-full bg-stone-700 text-white font-bold mr-3">3</span>
+                                <h3 class="text-lg font-medium text-white">Comprobación</h3>
+                            </div>
+                        </button>
+                        <button onclick="setWorkflowStep(3)" id="step-btn-3" class="w-full text-left p-4 rounded-lg border border-stone-700 hover:bg-stone-800 transition-colors">
+                            <div class="flex items-center">
+                                <span class="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-full bg-stone-700 text-white font-bold mr-3">4</span>
+                                <h3 class="text-lg font-medium text-white">Alojamiento</h3>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Step Detail View -->
+                    <div class="md:w-2/3 bg-stone-800 rounded-xl p-8 shadow-2xl relative border border-stone-700">
+                        <div id="workflow-content">
+                            <!-- Content injected via JS -->
+                        </div>
+                        <div class="absolute bottom-4 right-4 text-6xl opacity-10 pointer-events-none text-white">
+                            ⚙️
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Assignments -->
+        <section id="assignments" class="py-12 bg-stone-50">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-extrabold text-stone-900">Tu Práctica</h2>
+                    <p class="mt-4 text-stone-500">
+                        Tienes dos opciones principales para aplicar estas herramientas. Elige una o combina ambas.
+                    </p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Option A -->
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden border-t-4 border-teal-500">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-stone-900 mb-2">A. Datos Coruña</h3>
+                            <p class="text-stone-600 mb-4">Desarrollo de un proyecto multimedia local utilizando fuentes de datos abiertos.</p>
+                            <ul class="space-y-2 text-sm text-stone-500 mb-6">
+                                <li class="flex items-start">
+                                    <span class="text-teal-500 mr-2">✓</span> Fuente: Open Data Coruña
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-teal-500 mr-2">✓</span> Enfoque: Local y Dataviz
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-teal-500 mr-2">✓</span> Entrega: Enlace por email
+                                </li>
+                            </ul>
+                            <div class="bg-teal-50 p-3 rounded text-sm text-teal-800">
+                                <strong>Consejo:</strong> Usa Datawrapper o Flourish para mapas locales.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Option B -->
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden border-t-4 border-rose-500">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-stone-900 mb-2">B. Tu Proyecto (TFM)</h3>
+                            <p class="text-stone-600 mb-4">Aplicar las herramientas directamente a tu Trabajo de Fin de Máster.</p>
+                            <ul class="space-y-2 text-sm text-stone-500 mb-6">
+                                <li class="flex items-start">
+                                    <span class="text-rose-500 mr-2">✓</span> Contenido: El producto de tu TFM
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-rose-500 mr-2">✓</span> Presentación: Web visual del proyecto
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-rose-500 mr-2">✓</span> Investigación: Datos vinculados
+                                </li>
+                            </ul>
+                            <div class="bg-rose-50 p-3 rounded text-sm text-rose-800">
+                                <strong>Consejo:</strong> Shorthand o una web propia (GitHub) son ideales para presentar TFMs.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-stone-200 py-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center">
+            <div class="text-stone-500 text-sm">
+                &copy; 2026 MPXA. Material docente.
+            </div>
+            <div class="text-stone-400 text-sm mt-2 md:mt-0">
+                Basado en "Herramientas de IA y datos para las nuevas narrativas"
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- DATA STORE ---
+        const toolsData = [
+            // Investigacion
+            { id: 1, name: "Open Data Coruña", category: "investigacion", icon: "📊", desc: "Repositorio de datos abiertos locales.", app: "Fuente primaria para proyectos sobre A Coruña.", color: "teal" },
+            { id: 2, name: "Google Dataset Search", category: "investigacion", icon: "🔎", desc: "Buscador de bases de datos estructuradas.", app: "Encontrar datasets académicos o globales.", color: "teal" },
+            { id: 3, name: "Google Sheets / Excel", category: "investigacion", icon: "📗", desc: "Hoja de cálculo estándar.", app: "Limpieza, filtrado y organización de datos crudos.", color: "teal" },
+            { id: 4, name: "Flourish", category: "investigacion", icon: "📈", desc: "Visualización de datos interactiva.", app: "Crear gráficos animados y mapas sin código.", color: "teal" },
+            { id: 5, name: "Datawrapper", category: "investigacion", icon: "📉", desc: "Gráficos limpios para redacciones.", app: "Mapas de coropletas y gráficos de barras responsive.", color: "teal" },
+
+            // IA
+            { id: 6, name: "ChatGPT", category: "ia", icon: "🤖", desc: "IA Generativa de texto.", app: "Generación de texto, asistencia en investigación y prompts para código.", color: "indigo" },
+            { id: 7, name: "NotebookLM", category: "ia", icon: "📓", desc: "Asistente de investigación de Google.", app: "Análisis de PDFs complejos y síntesis de fuentes.", color: "indigo" },
+            { id: 8, name: "Antigravity", category: "ia", icon: "🚀", desc: "Plataforma experimental.", app: "Creación de proyectos narrativos avanzados (Mencionado en demo).", color: "indigo" },
+            { id: 9, name: "GitHub", category: "ia", icon: "🐱", desc: "Repositorio de código.", app: "Alojamiento (Pages), control de versiones y colaboración.", color: "indigo" },
+
+            // Storytelling
+            { id: 10, name: "Adobe Express", category: "storytelling", icon: "🎨", desc: "Diseño rápido multimedia.", app: "Gráficos sociales, vídeos cortos y landings visuales.", color: "rose" },
+            { id: 11, name: "Shorthand", category: "storytelling", icon: "📜", desc: "Plataforma de Scrollytelling.", app: "Reportajes de largo formato inmersivos de alto impacto.", color: "rose" },
+            { id: 12, name: "Medium", category: "storytelling", icon: "📝", desc: "Plataforma de blogging.", app: "Artículos de opinión y lectura limpia.", color: "rose" },
+            { id: 13, name: "Notion", category: "storytelling", icon: "📑", desc: "Espacio de trabajo todo-en-uno.", app: "Wikis, distribución de contenido y bases de conocimiento.", color: "rose" },
+
+            // Organizacion
+            { id: 14, name: "Slack / Discord", category: "organizacion", icon: "💬", desc: "Chat de equipo.", app: "Coordinación interna y canales temáticos.", color: "amber" },
+            { id: 15, name: "Trello", category: "organizacion", icon: "📋", desc: "Gestión Kanban.", app: "Seguimiento visual de tareas del proyecto.", color: "amber" },
+            { id: 16, name: "IFTTT", category: "organizacion", icon: "🔗", desc: "Automatización.", app: "Conectar apps (ej. guardar tweets en Sheets).", color: "amber" }
+        ];
+
+        const workflowSteps = [
+            {
+                title: "Descarga y Petición",
+                desc: "El punto de partida. Obtén los datos brutos de portales como Open Data Coruña o pide a una IA (ChatGPT) que genere la estructura básica de código HTML/JS.",
+                action: "📥 Inputs: Archivos .csv, Prompts a IA",
+                tip: "Mantén todo en una carpeta raíz organizada desde el principio."
+            },
+            {
+                title: "Edición Local",
+                desc: "Abre la carpeta en tu ordenador. Aquí es donde modificas el código, ajustas los textos y limpias los datos en Excel/Sheets antes de visualizarlos.",
+                action: "✍️ Herramientas: Editor de Código (VS Code), Excel",
+                tip: "No tengas miedo a 'romper' el código, siempre puedes deshacer."
+            },
+            {
+                title: "Comprobación",
+                desc: "Antes de publicar, abre el archivo `index.html` en tu navegador localmente. Verifica que los gráficos carguen y los enlaces funcionen.",
+                action: "✅ Check: Responsividad, Enlaces rotos, Ortografía",
+                tip: "Prueba también cómo se ve en modo móvil (Inspector de navegador)."
+            },
+            {
+                title: "Alojamiento (Hosting)",
+                desc: "¿Listo para el mundo? Sube tu carpeta a la web. Usa servicios gratuitos o de pago para generar una URL pública que puedas enviar.",
+                action: "🚀 Plataformas: GitHub Pages (Gratis), Hostinger, Ionos",
+                tip: "GitHub es ideal para tener un portafolio técnico duradero."
+            }
+        ];
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            renderTools('all');
+            setWorkflowStep(0);
+        });
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- CHART JS ---
+        function initChart() {
+            const ctx = document.getElementById('toolsChart').getContext('2d');
+            
+            // Calculate counts
+            const counts = {
+                investigacion: toolsData.filter(t => t.category === 'investigacion').length,
+                ia: toolsData.filter(t => t.category === 'ia').length,
+                storytelling: toolsData.filter(t => t.category === 'storytelling').length,
+                organizacion: toolsData.filter(t => t.category === 'organizacion').length
+            };
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Investigación', 'IA & Código', 'Storytelling', 'Organización'],
+                    datasets: [{
+                        data: [counts.investigacion, counts.ia, counts.storytelling, counts.organizacion],
+                        backgroundColor: [
+                            '#14b8a6', // Teal 500
+                            '#6366f1', // Indigo 500
+                            '#f43f5e', // Rose 500
+                            '#f59e0b'  // Amber 500
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    size: 12
+                                },
+                                usePointStyle: true,
+                                color: '#57534e'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${context.raw} herramientas`;
+                                }
+                            },
+                            backgroundColor: '#1c1917',
+                            padding: 12
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        // --- TOOLS EXPLORER LOGIC ---
+        function renderTools(filter) {
+            const grid = document.getElementById('tools-grid');
+            grid.innerHTML = '';
+
+            const filtered = filter === 'all' 
+                ? toolsData 
+                : toolsData.filter(t => t.category === filter);
+
+            filtered.forEach(tool => {
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-lg shadow-sm border border-stone-100 p-6 card-hover group cursor-pointer relative overflow-hidden`;
+                
+                // Determine styling based on category
+                let accentClass = '';
+                let bgClass = '';
+                if(tool.category === 'investigacion') { accentClass = 'text-teal-600'; bgClass = 'group-hover:bg-teal-50'; }
+                if(tool.category === 'ia') { accentClass = 'text-indigo-600'; bgClass = 'group-hover:bg-indigo-50'; }
+                if(tool.category === 'storytelling') { accentClass = 'text-rose-600'; bgClass = 'group-hover:bg-rose-50'; }
+                if(tool.category === 'organizacion') { accentClass = 'text-amber-600'; bgClass = 'group-hover:bg-amber-50'; }
+
+                card.innerHTML = `
+                    <div class="absolute top-0 left-0 w-1 h-full bg-${tool.color}-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="flex items-start justify-between">
+                        <div class="text-4xl mb-4">${tool.icon}</div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-stone-400 border border-stone-200 rounded px-2 py-1">${tool.category}</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-2 group-hover:${accentClass}">${tool.name}</h3>
+                    <p class="text-stone-600 text-sm mb-4">${tool.desc}</p>
+                    
+                    <div class="mt-4 pt-4 border-t border-stone-100">
+                        <p class="text-xs text-stone-500 font-semibold uppercase mb-1">Aplicación MPXA:</p>
+                        <p class="text-sm text-stone-700 italic">"${tool.app}"</p>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            // Update active button state
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-stone-800', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-stone-200', 'text-stone-700');
+            });
+            
+            // Find the clicked button (approximate matching)
+            const btns = document.querySelectorAll('.filter-btn');
+            btns.forEach(btn => {
+                if(btn.getAttribute('onclick').includes(filter)) {
+                    btn.classList.remove('bg-stone-200', 'text-stone-700');
+                    btn.classList.add('bg-stone-800', 'text-white', 'shadow-sm');
+                }
+            });
+        }
+
+        function filterTools(category) {
+            renderTools(category);
+        }
+
+        // --- WORKFLOW LOGIC ---
+        function setWorkflowStep(index) {
+            const step = workflowSteps[index];
+            const contentDiv = document.getElementById('workflow-content');
+            
+            // Update buttons styling
+            workflowSteps.forEach((_, i) => {
+                const btn = document.getElementById(`step-btn-${i}`);
+                if (i === index) {
+                    btn.classList.remove('border-stone-700');
+                    btn.classList.add('step-active');
+                    btn.querySelector('span').classList.remove('bg-stone-700');
+                    btn.querySelector('span').classList.add('bg-indigo-600');
+                } else {
+                    btn.classList.add('border-stone-700');
+                    btn.classList.remove('step-active');
+                    btn.querySelector('span').classList.add('bg-stone-700');
+                    btn.querySelector('span').classList.remove('bg-indigo-600');
+                }
+            });
+
+            // Animate content
+            contentDiv.style.opacity = '0';
+            setTimeout(() => {
+                contentDiv.innerHTML = `
+                    <h3 class="text-2xl font-bold text-white mb-2">${step.title}</h3>
+                    <div class="w-16 h-1 bg-indigo-500 mb-6"></div>
+                    <p class="text-stone-300 text-lg mb-8 leading-relaxed">${step.desc}</p>
+                    
+                    <div class="grid grid-cols-1 gap-4">
+                        <div class="bg-stone-900/50 p-4 rounded border border-stone-600">
+                            <h4 class="text-indigo-400 font-bold text-sm uppercase tracking-wide mb-1">Acción Clave</h4>
+                            <p class="text-white">${step.action}</p>
+                        </div>
+                        <div class="bg-stone-900/50 p-4 rounded border border-stone-600">
+                            <h4 class="text-emerald-400 font-bold text-sm uppercase tracking-wide mb-1">Tip del Profesor</h4>
+                            <p class="text-white">"${step.tip}"</p>
+                        </div>
+                    </div>
+                `;
+                contentDiv.style.opacity = '1';
+            }, 200);
+        }
+
+    </script>
+</body>
+</html>
